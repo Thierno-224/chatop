@@ -133,10 +133,10 @@ public class RentalController {
                     content = @Content
             )
     })
-    @PutMapping("/{id}")
+    @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<MessageResponseDTO> updateRental(
             @PathVariable Long id,
-            @Valid @RequestBody UpdateRentalRequest u
+            @Valid @ModelAttribute @RequestBody UpdateRentalRequest u
     ) {
         rentalService.updateRental(id, u);
 

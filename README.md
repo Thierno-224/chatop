@@ -1,52 +1,178 @@
+
 # Chatop — API REST de gestion de locations
 
-Back-end Java / Spring Boot. Chatop permet à des utilisateurs de s'inscrire, de s'authentifier, de consulter et de gérer des annonces de location et d'envoyer des messages.
+Chatop est une API REST développée avec Java et Spring Boot.
 
-## Technologies
+Elle permet aux utilisateurs de s'inscrire, de s'authentifier, de consulter et de gérer des annonces de location, ainsi que d'envoyer des messages aux propriétaires.
 
-- Java 17 (environnement de développement utilisé)
-- Spring Boot 4.1.1, Spring Web, Spring Data JPA, Spring Security
+## Technologies utilisées
+
+- Java 17 (version déclarée dans le projet)
+- Spring Boot 4.1.1
+- Spring Web
+- Spring Data JPA / Hibernate
+- Spring Security
 - MySQL
 - JWT pour l'authentification
 - Jakarta Bean Validation
-- Maven (wrapper inclus dans le projet)
-- springdoc-openapi / Swagger UI
-
-> Vérifier la version de Java requise dans `pom.xml` et adapter la configuration locale si nécessaire.
+- Maven (wrapper inclus)
+- Springdoc OpenAPI / Swagger UI
 
 ## Prérequis
 
-- Un JDK compatible avec le `pom.xml`
+Avant de démarrer l'application, assurez-vous de disposer des outils suivants :
+
+- Un JDK compatible avec la version déclarée dans `pom.xml`
 - MySQL installé et démarré
-- Git (pour cloner le dépôt)
+- Git pour cloner le dépôt
+- Une connexion Internet pour télécharger les dépendances Maven
 
-## Installation
+Le projet contient le Maven Wrapper (`mvnw`). Il n'est donc pas nécessaire d'installer Maven globalement.
 
-Clonez le dépôt GitHub en utilisant l'une des méthodes suivantes.
+## Installation du projet
 
-### Avec HTTPS 
+### 1. Cloner le dépôt GitHub
+
+Avec HTTPS :
 
 ```bash
 git clone https://github.com/Thierno-224/chatop.git
 ```
 
-### Avec SSH
+Ou avec SSH :
 
 ```bash
 git clone git@github.com:Thierno-224/chatop.git
 ```
 
-**Remarque :** le clonage via SSH nécessite une clé SSH configurée sur votre compte GitHub.
+Le clonage via SSH nécessite une clé SSH configurée sur GitHub.
 
-Créer une base de données MySQL (adapter le nom à votre configuration) :
+Accédez ensuite au dossier du projet :
 
-```sql
-CREATE DATABASE chatop;
+```bash
+cd chatop
 ```
 
-Configurer la connexion MySQL et la clé secrète JWT selon les propriétés attendues par l'application. **Ne jamais publier de mots de passe ou de clés secrètes dans Git.** Utiliser des variables d'environnement ou une configuration locale non versionnée.
+## Installation et configuration de la base de données
 
-Exemple indicatif de paramètres (les noms exacts des propriétés JWT dépendent de l'implémentation du projet) :
+L'application utilise MySQL pour stocker les utilisateurs, les annonces de location et les messages.
+
+### 1. Installer MySQL
+
+Téléchargez MySQL depuis le [site officiel](https://dev.mysql.com/downloads/mysql/).
+
+Sur macOS, vous pouvez également utiliser Homebrew :
+
+```bash
+brew install mysql
+brew services start mysql
+```
+
+Vérifiez l'installation :
+
+```bash
+mysql --version
+```
+
+### 2. Créer la base de données
+
+Connectez-vous à MySQL :
+
+```bash
+mysql -u root -p
+```
+
+Créez la base de données :
+
+```sql
+CREATE DATABASE chatop
+CHARACTER SET utf8mb4
+COLLATE utf8mb4_unicode_ci;
+```
+
+Cette instruction crée une base nommée `chatop`, compatible avec les caractères Unicode.
+
+Vérifiez sa création :
+
+```sql
+SHOW DATABASES;
+```
+
+Quittez MySQL :
+
+```sql
+EXIT;
+```
+
+### 3. Importer le script SQL
+
+Le fichier `src/main/resources/script.sql` contient les instructions de création des tables et de leurs relations.
+
+Il définit trois tables :
+
+- `USERS` : informations des utilisateurs
+- `RENTALS` : annonces de location
+- `MESSAGES` : messages envoyés par les utilisateurs
+
+Les relations sont les suivantes :
+
+| Table | Clé étrangère | Référence |
+|---|---|---|
+| RENTALS | `owner_id` | `USERS.id` |
+| MESSAGES | `user_id` | `USERS.id` |
+| MESSAGES | `rental_id` | `RENTALS.id` |
+
+Depuis la racine du projet, exécutez :
+
+```bash
+mysql -u root -p chatop < src/main/resources/sql/script.sql
+```
+
+Cette commande importe le schéma SQL dans la base `chatop`.
+
+**Important :** le script doit être exécuté sur une base vide. Il n'est pas conçu pour recréer des tables déjà existantes.
+
+### 4. Vérifier les tables
+
+Connectez-vous à MySQL :
+
+```bash
+mysql -u root -p
+```
+
+Sélectionnez la base :
+
+```sql
+USE chatop;
+```
+
+Affichez les tables :
+
+```sql
+SHOW TABLES;
+```
+
+Résultat attendu :
+
+```text
++------------------+
+| Tables_in_chatop |
++------------------+
+| MESSAGES         |
+| RENTALS          |
+| USERS            |
++------------------+
+```
+
+La base de données est maintenant initialisée.
+
+## Configuration de Spring Boot
+
+### 1. Connexion MySQL
+
+Configurez la connexion dans `src/main/resources/application.properties`.
+
+Exemple :
 
 ```properties
 spring.datasource.url=jdbc:mysql://localhost:3306/chatop
@@ -54,29 +180,72 @@ spring.datasource.username=${DB_USERNAME}
 spring.datasource.password=${DB_PASSWORD}
 ```
 
-Démarrer l'application depuis la racine du projet :
+Définissez les variables d'environnement correspondantes :
+
+```bash
+export DB_USERNAME="votre_utilisateur_mysql"
+export DB_PASSWORD="votre_mot_de_passe_mysql"
+```
+
+Les paramètres doivent correspondre à votre installation locale.
+
+### 2. Configuration JWT
+
+L'application utilise des jetons JWT pour sécuriser les endpoints.
+
+La clé secrète JWT doit être configurée conformément aux propriétés utilisées dans le code source de l'application.
+
+Il est recommandé de stocker cette clé dans une variable d'environnement.
+
+**Ne publiez jamais vos mots de passe, clés JWT ou autres informations sensibles dans GitHub.**
+
+### 3. Configuration JPA
+
+Le schéma de la base de données est fourni dans `src/main/resources/script.sql`.
+
+La stratégie Hibernate définie dans `application.properties` doit être cohérente avec ce schéma.
+
+Si les tables sont créées par le script et correspondent exactement aux entités JPA, une stratégie de validation peut être utilisée :
+
+```properties
+spring.jpa.hibernate.ddl-auto=validate
+```
+
+Cette configuration est indicative : vérifiez la compatibilité du schéma SQL avec vos entités avant de l'utiliser.
+
+## Démarrage de l'application
+
+Depuis la racine du projet :
 
 ```bash
 ./mvnw spring-boot:run
 ```
 
-Par défaut, l'API est accessible sur `http://localhost:8080` si le port n'a pas été modifié.
+L'API est accessible par défaut à l'adresse :
+
+http://localhost:8080
 
 ## Authentification
 
-L'API utilise un jeton JWT. Après connexion, envoyer le jeton sur les endpoints protégés :
+L'API utilise Spring Security et JWT.
+
+Après inscription ou connexion, le serveur retourne un jeton JWT.
+
+Ce jeton doit être transmis dans l'en-tête HTTP des requêtes protégées :
 
 ```http
 Authorization: Bearer <JWT>
 ```
 
-## Endpoints 
+Les endpoints `/api/auth/register` et `/api/auth/login` sont publics.
 
-| Méthode | Endpoint | Fonction |
-| --- | --- | --- |
-| POST | `/api/auth/register` | Créer un compte |
-| POST | `/api/auth/login` | Se connecter et obtenir un JWT |
-| GET | `/api/auth/me` | Consulter l'utilisateur connecté |
+## Endpoints de l'API
+
+| Méthode | Endpoint | Description |
+|---|---|---|
+| POST | `/api/auth/register` | Inscrire un utilisateur |
+| POST | `/api/auth/login` | Authentifier un utilisateur |
+| GET | `/api/auth/me` | Consulter le profil connecté |
 | GET | `/api/rentals` | Lister les locations |
 | GET | `/api/rentals/{id}` | Consulter une location |
 | POST | `/api/rentals` | Créer une location avec image |
@@ -84,50 +253,93 @@ Authorization: Bearer <JWT>
 | GET | `/api/user/{id}` | Consulter un utilisateur |
 | POST | `/api/messages` | Envoyer un message |
 
-Les endpoints d'authentification `register` et `login` sont publics ; les autres endpoints listés sont protégés par JWT dans la configuration décrite pendant le développement.
+Les endpoints d'authentification `register` et `login` sont publics. Les autres endpoints listés nécessitent un JWT valide dans la configuration de sécurité actuelle.
 
-## Envoi d'une image
+## Gestion des images
 
-La création d'une location utilise le format **`multipart/form-data`** avec les champs :
+La création d'une location utilise le format `multipart/form-data`.
+
+Les champs attendus sont :
 
 | Champ | Type | Obligatoire |
-| --- | --- | --- |
+|---|---|---|
 | `name` | Texte | Oui |
 | `surface` | Nombre décimal | Oui |
 | `price` | Nombre décimal | Oui |
 | `description` | Texte | Oui |
 | `picture` | Fichier image | Oui |
 
-Les images sont stockées sur le serveur, et leur chemin public est enregistré dans la colonne `picture` de la table des locations. Le stockage local est configuré par défaut sous `uploads/rentals/` dans l'implémentation présentée. Vérifier que ce dossier est accessible en écriture et que l'exposition HTTP des fichiers est configurée si le frontend doit afficher les images.
+Les images sont enregistrées localement dans le dossier :
+
+```text
+uploads/rentals/
+```
+
+L'application accepte les formats JPEG et PNG, avec une taille maximale de 5 Mo.
+
+Les fichiers sont renommés avec un identifiant UUID afin d'éviter les collisions de noms.
+
+Le chemin de l'image est enregistré dans la base de données.
+
+L'accès HTTP aux images est configuré via Spring MVC.
+
+Exemple d'URL :
+
+```text
+http://localhost:8080/uploads/rentals/nom-image.png
+```
+
+Le dossier de stockage doit être accessible en écriture par l'application.
 
 ## Documentation Swagger / OpenAPI
 
-Avec le serveur démarré :
+La documentation de l'API est générée automatiquement avec Springdoc OpenAPI.
 
-- Interface Swagger UI : http://localhost:8080/swagger-ui/index.html
-- Spécification OpenAPI JSON : http://localhost:8080/v3/api-docs
+Après le démarrage de Spring Boot :
 
-La documentation est générée automatiquement à partir des Controllers et DTO. Les annotations `@Operation`, `@ApiResponses` et `@SecurityRequirement` peuvent enrichir les descriptions des routes, des réponses et de la sécurité.
+- **Swagger UI :** http://localhost:8080/swagger-ui/index.html
+- **Documentation OpenAPI JSON :** http://localhost:8080/v3/api-docs
+
+Swagger permet de consulter les endpoints, les paramètres attendus, les réponses HTTP et de tester les requêtes.
+
+Pour tester les endpoints protégés :
+
+1. Connectez-vous via `/api/auth/login`.
+2. Copiez le JWT retourné.
+3. Cliquez sur **Authorize** dans Swagger UI.
+4. Saisissez le token.
+5. Exécutez les requêtes protégées.
 
 ## Vérifications manuelles
 
-Les routes peuvent être testées avec Postman ou Swagger UI :
+Les endpoints peuvent être testés avec Postman ou Swagger UI.
 
-1. Créer un utilisateur via `/api/auth/register`.
-2. Se connecter via `/api/auth/login`.
-3. Ajouter le jeton JWT à la requête.
-4. Consulter `/api/rentals`.
-5. Créer une location via un formulaire `multipart/form-data` contenant une image.
-6. Vérifier la présence de l'annonce et du chemin de l'image en base.
+Procédure de vérification :
+
+1. Créer un utilisateur via `POST /api/auth/register`.
+2. Se connecter via `POST /api/auth/login`.
+3. Récupérer le token JWT.
+4. Consulter les locations avec `GET /api/rentals`.
+5. Créer une location avec une image via `POST /api/rentals`.
+6. Vérifier l'enregistrement de la location en base de données.
+7. Vérifier que l'image est accessible par HTTP.
+8. Modifier une location avec `PUT /api/rentals/{id}`.
+9. Envoyer un message avec `POST /api/messages`.
 
 ## Sécurité et bonnes pratiques
 
-- Ne pas versionner les secrets, les mots de passe ou les jetons JWT.
-- Ne pas versionner les images téléversées (`uploads/`).
-- Valider les champs et les fichiers reçus.
-- Limiter les formats et la taille des images.
-- Utiliser une configuration distincte pour les environnements locaux et de production.
+- Les mots de passe utilisateurs sont stockés sous forme hachée.
+- Les endpoints protégés nécessitent une authentification JWT.
+- Les données reçues sont validées avec Jakarta Bean Validation.
+- Les images sont contrôlées avant leur enregistrement.
+- Les formats JPEG et PNG sont autorisés.
+- La taille des images est limitée à 5 Mo.
+- Les secrets et mots de passe ne doivent pas être versionnés.
+- Le dossier `uploads/` ne doit pas être ajouté au dépôt Git.
+- Les configurations de développement et de production doivent être séparées.
 
+## Dépôt GitHub
 
+Code source du projet :
 
-
+https://github.com/Thierno-224/chatop

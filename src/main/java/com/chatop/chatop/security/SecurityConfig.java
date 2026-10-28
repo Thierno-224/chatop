@@ -47,6 +47,7 @@ public class SecurityConfig {
                                 "/swagger-ui.html",
                                 "/v3/api-docs/**"
                         ).permitAll()
+                        .requestMatchers(HttpMethod.GET, "/uploads/rentals/**").permitAll()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(

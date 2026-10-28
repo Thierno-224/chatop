@@ -108,6 +108,7 @@ public class AuthController {
                     content = @Content
             )
     })
+    @SecurityRequirement(name = "bearerAuth")
     @GetMapping("/me")
     public ResponseEntity<UserResponseDTO> getMyProfile(
             Authentication authentication
