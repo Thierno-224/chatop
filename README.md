@@ -1,4 +1,3 @@
-
 # Chatop — API REST de gestion de locations
 
 Chatop est une API REST développée avec Java et Spring Boot.
@@ -106,7 +105,7 @@ EXIT;
 
 ### 3. Importer le script SQL
 
-Le fichier `src/main/resources/script.sql` contient les instructions de création des tables et de leurs relations.
+Le fichier `src/main/resources/sql/script.sql` contient les instructions de création des tables et de leurs relations.
 
 Il définit trois tables :
 
@@ -201,7 +200,7 @@ Il est recommandé de stocker cette clé dans une variable d'environnement.
 
 ### 3. Configuration JPA
 
-Le schéma de la base de données est fourni dans `src/main/resources/script.sql`.
+Le schéma de la base de données est fourni dans `src/main/resources/sql/script.sql`.
 
 La stratégie Hibernate définie dans `application.properties` doit être cohérente avec ce schéma.
 
@@ -309,6 +308,16 @@ Pour tester les endpoints protégés :
 3. Cliquez sur **Authorize** dans Swagger UI.
 4. Saisissez le token.
 5. Exécutez les requêtes protégées.
+
+## Tests automatisés
+
+Le dépôt contient un test de démarrage du contexte Spring Boot. Pour lancer les tests depuis la racine (avec la configuration de développement requise) :
+
+```bash
+./mvnw test
+```
+
+Les tests métier et les résultats de couverture ne sont pas documentés comme acquis ; ils restent à renforcer.
 
 ## Vérifications manuelles
 
